@@ -1,0 +1,87 @@
+name: Release
+
+# Every push to master that touches the mod builds Weeberfall DE for Windows, macOS and Linux (split into Sprites +
+# Portraits, like Mod Builder can't) with dfmod_pack.py from DFU-Weeberfall-Dev-Tool and publishes it:
+#   - ModVersion in WeeberfallDefinitiveEdition.dfmod.json has no release yet -> new release v<ModVersion> on this commit
+#   - that release exists -> its files are replaced with this build (so the release always matches the latest push)
+# Windows .dfmods are attached as they are; macOS and Linux come as one zip each (same file names, other platform).
+on:
+  push:
+    branches: [master]
+    paths-ignore: [".gitignore", "README.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      # the packer needs the mod inside an Assets/... tree (manifest paths are Assets/Game/Mods/WeeberfallDefinitiveEdition/...)
+      - uses: actions/checkout@v4
+        with:
+          path: Assets/Game/Mods/WeeberfallDefinitiveEdition
+      - uses: actions/checkout@v4
+        with:
+          repository: MasterRoshiHehe/DFU-Weeberfall-Dev-Tool
+          ref: main
+          path: tool
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install UnityPy numpy pillow
+
+      - name: Build Windows, macOS and Linux
+        id: build
+        shell: python
+        run: |
+          import json, os, sys
+          from pathlib import Path
+          sys.path.insert(0, "tool")
+          import dfmod_pack
+          root = Path.cwd(); j = root / "Assets/Game/Mods/WeeberfallDefinitiveEdition/WeeberfallDefinitiveEdition.dfmod.json"
+          if not j.is_file(): sys.exit(f"{j.name} is not in the repo (commit it: the .gitignore must let it through)")
+          info = dfmod_pack.load_manifest(j)
+          # Windows ignores letter case, Linux doesn't: point every listed file at its real name in the checkout
+          real = {p.relative_to(root).as_posix().lower(): p.relative_to(root).as_posix()
+                  for p in (root / "Assets").rglob("*") if p.is_file()}
+          files, missing = [], []
+          for f in info.get("Files") or []:
+              r = real.get(f.replace("\\", "/").lower())
+              (files.append(r) if r else missing.append(f))
+          if missing:   # a release without them would be quietly broken: stop and name them
+              sys.exit(f"{len(missing)} file(s) in the manifest are not in the repo (commit them): " + ", ".join(missing[:30]))
+          me = j.relative_to(root).as_posix()
+          info["Files"] = [f for f in files if f.lower() != me.lower()] + [me]
+          j.write_text(json.dumps(info, indent=4, ensure_ascii=False), encoding="utf-8")
+          ok = dfmod_pack.build_split(j, root / "out", ["win", "osx", "linux"])
+          if not ok: sys.exit("build failed (see above)")
+          v = str(info.get("ModVersion") or "0").strip()
+          with open(os.environ["GITHUB_OUTPUT"], "a") as o: o.write(f"tag=v{v}\ntitle={info.get('ModTitle')} {v}\n")
+
+      - name: Package
+        run: |
+          mkdir -p release
+          cp out/StandaloneWindows/*.dfmod release/
+          (cd out/StandaloneOSX && zip -q "../../release/Weeberfall-DE-${{ steps.build.outputs.tag }}-macOS.zip" *.dfmod)
+          (cd out/StandaloneLinux64 && zip -q "../../release/Weeberfall-DE-${{ steps.build.outputs.tag }}-Linux.zip" *.dfmod)
+          ls -la release
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ steps.build.outputs.tag }}"
+          notes="Built automatically from commit ${GITHUB_SHA::7}. Windows: the two .dfmod files. macOS / Linux: the zip for your system. Install both .dfmod files (Sprites + Portraits) into StreamingAssets/Mods."
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$tag" -R "$GITHUB_REPOSITORY" --notes "$notes"
+            gh release upload "$tag" release/* --clobber -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" release/* -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "${{ steps.build.outputs.title }}" --notes "$notes"
+          fi

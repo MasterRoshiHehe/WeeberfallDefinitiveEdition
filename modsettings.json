@@ -1,0 +1,27 @@
+{
+  "Version": "1.0",
+  "Sections": [
+    {
+      "$version": "v1",
+      "Name": "Censor",
+      "Description": "",
+      "IsAdvanced": false,
+      "Keys": [
+        {
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey",
+          "Value": false,
+          "Name": "Censored",
+          "Description": "Censored look: sprites and portraits use their censored (_Cen) versions where they exist, NPCs with no censored Lower portrait show no Lower view, and the Red Lantern / Dibellan records (and any record marked CensoredHide) are not used. Can be switched in game. Needs Daggerfall.Harmony."
+        },
+        {
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey",
+          "Value": false,
+          "Name": "DetailLog",
+          "Description": "Diagnostics: log every censored name change and missing censored frame. Leave off for normal play (fills the log)."
+        }
+      ]
+    }
+  ]
+}

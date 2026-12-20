@@ -105,3 +105,12 @@ sysinfo.txt
 # Builds
 *.apk
 *.unitypackage
+
+# === Weeberfall: the mod's own JSON files are part of the mod (manifest, mod settings, portrait loop / sprite sound configs) ===
+!*.dfmod.json
+!modsettings.json
+!Textures/**/*.json
+!Sound/**/*.json
+
+# local release builds from the editor (each .dfmod is over GitHub's 100 MB limit; GitHub builds the releases itself)
+Builds~/
