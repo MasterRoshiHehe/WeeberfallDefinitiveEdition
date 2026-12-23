@@ -12,14 +12,30 @@
           "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey",
           "Value": false,
           "Name": "Censored",
-          "Description": "Censored look: sprites and portraits use their censored (_Cen) versions where they exist, NPCs with no censored Lower portrait show no Lower view, and the Red Lantern / Dibellan records (and any record marked CensoredHide) are not used. Can be switched in game. Needs Daggerfall.Harmony."
+          "Description": "Censored look: sprites and portraits use their\rcensored (_Cen) versions where they exist, NPCs\rwith no censored Lower portrait show no Lower\rview, and the Red Lantern / Dibellan records\r(and any record marked CensoredHide) are not\rused. Can be switched in game. Needs\rDaggerfall.Harmony."
+        },
+        {
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey",
+          "Value": true,
+          "Name": "UseCensoredVersions",
+          "Description": "While Censored is off: some NPCs show their\rcensored version, the rest stay uncensored.\rDecided per NPC and always the same for that\rNPC. Only NPCs with censored sprite and portrait\rart. Off = everyone uncensored."
+        },
+        {
+          "$version": "v1",
+          "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey",
+          "Min": 0,
+          "Max": 100,
+          "Value": 50,
+          "Name": "CensoredChance",
+          "Description": "With Use Censored Versions on: the share\r(percent) of NPCs with censored art who show\rtheir censored version."
         },
         {
           "$version": "v1",
           "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey",
           "Value": false,
           "Name": "DetailLog",
-          "Description": "Diagnostics: log every censored name change and missing censored frame. Leave off for normal play (fills the log)."
+          "Description": "Diagnostics: log every censored name change and\rmissing censored frame. Leave off for normal\rplay (fills the log)."
         }
       ]
     }
